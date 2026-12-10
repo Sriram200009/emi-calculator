@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Drivewise — Car loan EMI calculator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #14243b;
+      --muted: #64748b;
+      --line: #e1e8f0;
+      --blue: #1f5eff;
+      --blue-dark: #1646c4;
+      --green: #13795b;
+      --red: #b42318;
+      --paper: #ffffff;
+      --background: #f4f7fb;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 92% 2%, rgba(31, 94, 255, .09), transparent 35rem),
+        var(--background);
+    }
+
+    .page-shell { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 25px 0;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; letter-spacing: -.04em; }
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 11px;
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 6px 14px rgba(31, 94, 255, .22);
+    }
+    .header-note { color: var(--muted); font-size: 13px; }
+
+    main { padding: 38px 0 62px; }
+    .intro { max-width: 650px; margin: 0 auto 30px; text-align: center; }
+    .eyebrow { margin: 0 0 10px; color: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -.055em; }
+    .intro p:last-child { margin: 14px 0 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
+
+    .calculator {
+      display: grid;
+      grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
+      overflow: hidden;
+      border: 1px solid rgba(215, 225, 237, .9);
+      border-radius: 22px;
+      background: var(--paper);
+      box-shadow: 0 20px 60px rgba(24, 49, 86, .09);
+    }
+
+    .form-panel { padding: clamp(25px, 4vw, 42px); }
+    .panel-heading { margin: 0 0 7px; font-size: 19px; letter-spacing: -.025em; }
+    .panel-subheading { margin: 0 0 26px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .field { margin-bottom: 20px; }
+    .field label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 9px; font-size: 13px; font-weight: 700; }
+    .field-hint { color: #8a97aa; font-size: 11px; font-weight: 500; }
+    .input-wrap { position: relative; }
+    .input-prefix, .input-suffix {
+      position: absolute;
+      top: 50%;
+      color: #7c8ba1;
+      font-size: 14px;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .input-prefix { left: 14px; }
+    .input-suffix { right: 14px; }
+    input {
+      display: block;
+      width: 100%;
+      height: 48px;
+      padding: 0 42px 0 40px;
+      border: 1px solid #dce4ee;
+      border-radius: 10px;
+      outline: none;
+      color: var(--ink);
+      background: #fbfcfe;
+      font: inherit;
+      font-size: 15px;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    input:hover { border-color: #bdcbe0; }
+    input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px rgba(31, 94, 255, .12); }
+    input[aria-invalid="true"] { border-color: var(--red); }
+    .field-error { min-height: 0; margin-top: 6px; color: var(--red); font-size: 12px; }
+    .field-error:empty { display: none; }
+
+    .calculate-button {
+      display: flex;
+      width: 100%;
+      min-height: 50px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-top: 5px;
+      border: 0;
+      border-radius: 10px;
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 7px 15px rgba(31, 94, 255, .2);
+      cursor: pointer;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 750;
+      transition: background .15s, transform .15s, box-shadow .15s;
+    }
+    .calculate-button:hover { background: var(--blue-dark); box-shadow: 0 9px 19px rgba(31, 94, 255, .26); transform: translateY(-1px); }
+    .calculate-button:focus-visible { outline: 3px solid rgba(31, 94, 255, .35); outline-offset: 3px; }
+    .example-note { margin: 13px 0 0; color: #8290a3; font-size: 11px; text-align: center; }
+
+    .result-panel {
+      position: relative;
+      display: flex;
+      min-height: 100%;
+      flex-direction: column;
+      padding: clamp(25px, 4vw, 42px);
+      color: #fff;
+      background: linear-gradient(145deg, #17336c, #10254d 72%);
+    }
+    .result-panel::after {
+      position: absolute;
+      right: -95px;
+      bottom: -155px;
+      width: 300px;
+      height: 300px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 50%;
+      box-shadow: 0 0 0 30px rgba(255,255,255,.025), 0 0 0 60px rgba(255,255,255,.02);
+      content: "";
+      pointer-events: none;
+    }
+    .result-panel > * { position: relative; z-index: 1; }
+    .result-label { margin: 0 0 10px; color: #c0d0f0; font-size: 13px; font-weight: 650; }
+    .emi-value { margin: 0; font-size: clamp(34px, 5vw, 46px); font-weight: 800; letter-spacing: -.055em; line-height: 1.15; }
+    .emi-caption { margin: 9px 0 27px; color: #adbedf; font-size: 12px; }
+    .result-divider { height: 1px; margin-bottom: 23px; border: 0; background: rgba(255,255,255,.16); }
+    .breakdown { display: grid; gap: 17px; margin: 0; }
+    .breakdown-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .breakdown dt { color: #c0d0f0; font-size: 13px; }
+    .breakdown dd { margin: 0; font-size: 14px; font-weight: 700; text-align: right; }
+    .total-row { margin-top: 3px; padding-top: 17px; border-top: 1px solid rgba(255,255,255,.16); }
+    .total-row dt, .total-row dd { color: #fff; font-size: 15px; font-weight: 750; }
+    .result-message { min-height: 19px; margin: auto 0 0; padding-top: 26px; color: #c1d1ec; font-size: 11px; line-height: 1.5; }
+    .result-message.error { color: #ffd1ca; font-size: 12px; font-weight: 650; }
+
+    footer { padding: 0 0 24px; color: #8190a4; font-size: 11px; text-align: center; }
+
+    @media (max-width: 720px) {
+      .page-shell { width: min(540px, calc(100% - 28px)); }
+      header { padding: 18px 0; }
+      main { padding: 29px 0 42px; }
+      .calculator { grid-template-columns: 1fr; border-radius: 17px; }
+      .form-panel { padding: 25px 23px 27px; }
+      .result-panel { min-height: 350px; padding: 27px 23px; }
+      .intro { margin-bottom: 23px; }
+      .header-note { font-size: 11px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">↗</span><span>drivewise</span></div>
+      <div class="header-note">A clearer start to your car-buying journey</div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">Plan your first car</p>
+        <h1 id="page-title">Know your EMI before you drive.</h1>
+        <p>Get a simple monthly estimate and see how your loan adds up over time.</p>
+      </section>
+
+      <section class="calculator" aria-label="Car loan EMI calculator">
+        <form class="form-panel" id="emi-form" novalidate>
+          <h2 class="panel-heading">Your loan details</h2>
+          <p class="panel-subheading">Enter the amount you plan to borrow, your rate, and repayment period.</p>
+
+          <div class="field">
+            <label for="loan-amount">Loan amount <span class="field-hint">in rupees</span></label>
+            <div class="input-wrap">
+              <span class="input-prefix" aria-hidden="true">₹</span>
+              <input id="loan-amount" name="loanAmount" type="number" inputmode="decimal" min="0.01" step="any" placeholder="e.g. 500000" aria-describedby="loan-error">
+            </div>
+            <div class="field-error" id="loan-error"></div>
+          </div>
+
+          <div class="field">
+            <label for="interest-rate">Annual interest rate <span class="field-hint">per year</span></label>
+            <div class="input-wrap">
+              <input id="interest-rate" name="interestRate" type="number" inputmode="decimal" min="0.01" step="any" placeholder="e.g. 9" aria-describedby="rate-error">
+              <span class="input-suffix" aria-hidden="true">%</span>
+            </div>
+            <div class="field-error" id="rate-error"></div>
+          </div>
+
+          <div class="field">
+            <label for="loan-term">Loan term <span class="field-hint">in months</span></label>
+            <div class="input-wrap">
+              <input id="loan-term" name="loanTerm" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 60" aria-describedby="term-error">
+              <span class="input-suffix">months</span>
+            </div>
+            <div class="field-error" id="term-error"></div>
+          </div>
+
+          <button class="calculate-button" type="submit">Calculate my EMI <span aria-hidden="true">→</span></button>
+          <p class="example-note">Example values: ₹5,00,000 · 9% · 60 months</p>
+        </form>
+
+        <section class="result-panel" aria-labelledby="result-title" aria-live="polite" aria-atomic="true">
+          <p class="result-label" id="result-title">Your estimated monthly EMI</p>
+          <p class="emi-value" id="emi-output">₹—</p>
+          <p class="emi-caption">A steady monthly payment for your car loan</p>
+          <hr class="result-divider">
+          <dl class="breakdown">
+            <div class="breakdown-row"><dt>Loan amount</dt><dd id="principal-output">₹—</dd></div>
+            <div class="breakdown-row"><dt>Total interest</dt><dd id="interest-output">₹—</dd></div>
+            <div class="breakdown-row total-row"><dt>Total payment</dt><dd id="total-output">₹—</dd></div>
+          </dl>
+          <p class="result-message" id="result-message">Your estimate will appear here after you enter your details.</p>
+        </section>
+      </section>
+    </main>
+
+    <footer>Estimate for planning only. Your lender may calculate the final repayment differently.</footer>
+  </div>
+
+  <script>
+    (() => {
+      const form = document.getElementById('emi-form');
+      const fields = [
+        { input: document.getElementById('loan-amount'), error: document.getElementById('loan-error'), label: 'Loan amount', integer: false },
+        { input: document.getElementById('interest-rate'), error: document.getElementById('rate-error'), label: 'Annual interest rate', integer: false },
+        { input: document.getElementById('loan-term'), error: document.getElementById('term-error'), label: 'Loan term', integer: true }
+      ];
+      const message = document.getElementById('result-message');
+      const money = new Intl.NumberFormat('en-IN', {
+        style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 2
+      });
+
+      function setMessage(text, isError = false) {
+        message.textContent = text;
+        message.classList.toggle('error', isError);
+      }
+
+      function clearResults() {
+        document.getElementById('emi-output').textContent = '₹—';
+        document.getElementById('principal-output').textContent = '₹—';
+        document.getElementById('interest-output').textContent = '₹—';
+        document.getElementById('total-output').textContent = '₹—';
+      }
+
+      function validateField(field) {
+        const raw = field.input.value.trim();
+        const value = Number(raw);
+        let errorText = '';
+
+        if (raw === '') {
+          errorText = `Enter the ${field.label.toLowerCase()}.`;
+        } else if (!Number.isFinite(value)) {
+          errorText = `Enter a valid ${field.label.toLowerCase()}.`;
+        } else if (value <= 0) {
+          errorText = `${field.label} must be greater than zero.`;
+        } else if (field.integer && !Number.isInteger(value)) {
+          errorText = 'Enter the loan term as a whole number of months.';
+        }
+
+        field.input.setAttribute('aria-invalid', errorText ? 'true' : 'false');
+        field.error.textContent = errorText;
+        return errorText ? null : value;
+      }
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const values = fields.map(validateField);
+        const firstInvalid = fields.find((field, index) => values[index] === null);
+
+        if (firstInvalid) {
+          clearResults();
+          setMessage('Please fix the highlighted fields to calculate your EMI.', true);
+          firstInvalid.input.focus();
+          return;
+        }
+
+        const [principal, annualRate, months] = values;
+        const monthlyRate = annualRate / 100 / 12;
+        const growth = Math.pow(1 + monthlyRate, months);
+        const emi = principal * monthlyRate * growth / (growth - 1);
+        const totalPayment = emi * months;
+        const totalInterest = totalPayment - principal;
+
+        if (![emi, totalPayment, totalInterest].every(Number.isFinite)) {
+          clearResults();
+          setMessage('Those values are too large to calculate. Please enter smaller numbers.', true);
+          return;
+        }
+
+        document.getElementById('emi-output').textContent = money.format(emi);
+        document.getElementById('principal-output').textContent = money.format(principal);
+        document.getElementById('interest-output').textContent = money.format(totalInterest);
+        document.getElementById('total-output').textContent = money.format(totalPayment);
+        setMessage('Your estimate uses a fixed annual rate with monthly repayments.');
+      });
+
+      fields.forEach((field) => {
+        field.input.addEventListener('input', () => {
+          if (field.input.getAttribute('aria-invalid') === 'true') validateField(field);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
